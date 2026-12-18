@@ -233,7 +233,6 @@ function renderEstudiantes() {
 function resetEstudianteForm() {
     estudianteForm.reset();
     estudianteIdInput.value = '';
-    estudianteCedulaInput.readOnly = false;
     estudianteFormTitle.textContent = 'Nuevo Estudiante';
     estudianteSubmitBtn.textContent = 'Guardar Estudiante';
     estudianteCancelBtn.classList.add('hidden');
@@ -243,10 +242,9 @@ function startEditEstudiante(id) {
     const est = state.estudiantes.find((e) => String(e.estudiante_id) === String(id));
     if (!est) return;
 
-    // La cédula queda en solo lectura para no alterar relaciones existentes
+    // Guarda la cédula original en el campo oculto por si el usuario la corrige
     estudianteIdInput.value = est.estudiante_id;
     estudianteCedulaInput.value = est.estudiante_id;
-    estudianteCedulaInput.readOnly = true;
     estudianteNombreInput.value = est.nombre;
     estudianteApellidoInput.value = est.apellido;
     estudianteEmailInput.value = est.email;
@@ -276,6 +274,11 @@ estudianteForm.addEventListener('submit', async (event) => {
         email: estudianteEmailInput.value.trim(),
         fecha_nacimiento: estudianteNacimientoInput.value,
     };
+
+    if (editingId) {
+        body.cedula_actual = editingId;
+        body.nueva_cedula = cedula;
+    }
 
     try {
         const res = editingId

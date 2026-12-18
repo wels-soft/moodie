@@ -241,12 +241,6 @@ main.container {
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.form-group input[readonly] {
-    background-color: #f8fafc;
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
 .form-group input:focus,
 .form-group textarea:focus,
 .form-group select:focus {

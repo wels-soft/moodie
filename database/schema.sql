@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS estudiantes (
 CREATE TABLE IF NOT EXISTS inscripciones (
     inscripcion_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     curso_id INT NOT NULL REFERENCES cursos(curso_id) ON DELETE CASCADE,
-    estudiante_id VARCHAR(10) NOT NULL REFERENCES estudiantes(estudiante_id) ON DELETE CASCADE,
+    estudiante_id VARCHAR(10) NOT NULL REFERENCES estudiantes(estudiante_id) ON UPDATE CASCADE ON DELETE CASCADE,
     fecha_inscripcion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (curso_id, estudiante_id)
 );

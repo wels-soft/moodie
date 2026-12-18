@@ -19,11 +19,12 @@ ALTER TABLE inscripciones
     ALTER COLUMN estudiante_id TYPE VARCHAR(10)
     USING LPAD(estudiante_id::TEXT, 10, '0');
 
--- Restaura la relación con borrado en cascada
+-- Restaura la relación actualizando y borrando en cascada
 ALTER TABLE inscripciones
     ADD CONSTRAINT inscripciones_estudiante_id_fkey
     FOREIGN KEY (estudiante_id)
     REFERENCES estudiantes(estudiante_id)
+    ON UPDATE CASCADE
     ON DELETE CASCADE;
 
 COMMIT;

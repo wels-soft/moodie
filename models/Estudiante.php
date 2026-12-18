@@ -48,17 +48,20 @@ class Estudiante
         return (string) $stmt->fetchColumn();
     }
 
-    public function actualizar(string $id, array $data): bool
+    public function actualizar(string $idActual, array $data): bool
     {
+        // ON UPDATE CASCADE en PostgreSQL actualiza las inscripciones si cambia la cédula
         $sql = 'UPDATE estudiantes
-                SET nombre = :nombre,
+                SET estudiante_id = :nuevo_id,
+                    nombre = :nombre,
                     apellido = :apellido,
                     email = :email,
                     fecha_nacimiento = :fecha_nacimiento
-                WHERE estudiante_id = :id';
+                WHERE estudiante_id = :id_actual';
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
-            'id' => $id,
+            'id_actual' => $idActual,
+            'nuevo_id' => $data['estudiante_id'],
             'nombre' => $data['nombre'],
             'apellido' => $data['apellido'],
             'email' => $data['email'],

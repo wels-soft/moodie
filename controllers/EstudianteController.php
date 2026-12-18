@@ -72,15 +72,23 @@ class EstudianteController extends BaseController
     public function update(string $id): never
     {
         try {
-            $this->assertValidCedula($id);
-            $data = $this->validatePayload($this->getJsonInput());
-            $updated = $this->estudianteModel->actualizar($id, $data);
+            $input = $this->getJsonInput();
+            $cedulaActual = trim((string) ($input['cedula_actual'] ?? $id));
+            $nuevaCedula = trim((string) ($input['nueva_cedula'] ?? $input['estudiante_id'] ?? $cedulaActual));
+
+            $this->assertValidCedula($cedulaActual);
+            $this->assertValidCedula($nuevaCedula);
+
+            $data = $this->validatePayload($input);
+            $data['estudiante_id'] = $nuevaCedula;
+
+            $updated = $this->estudianteModel->actualizar($cedulaActual, $data);
 
             if (!$updated) {
                 $this->jsonResponse(['error' => 'Estudiante no encontrado.'], 404);
             }
 
-            $estudiante = $this->estudianteModel->obtener($id);
+            $estudiante = $this->estudianteModel->obtener($nuevaCedula);
             $this->jsonResponse([
                 'message' => 'Estudiante actualizado correctamente.',
                 'data' => $estudiante,
@@ -89,7 +97,7 @@ class EstudianteController extends BaseController
             $this->jsonResponse(['error' => $e->getMessage()], 400);
         } catch (PDOException $e) {
             if ($e->getCode() === '23505') {
-                $this->jsonResponse(['error' => 'Ya existe otro estudiante registrado con ese correo.'], 409);
+                $this->jsonResponse(['error' => 'Ya existe otro estudiante registrado con esa cédula o correo.'], 409);
             }
             $this->jsonResponse(['error' => 'Error al actualizar el estudiante.'], 500);
         } catch (Throwable) {
