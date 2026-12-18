@@ -8,6 +8,7 @@ class Curso
     {
     }
 
+    // Trae los cursos ordenados del más reciente al más antiguo
     public function listar(): array
     {
         $sql = 'SELECT curso_id, nombre, descripcion, fecha_inicio, fecha_fin

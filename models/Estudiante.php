@@ -8,17 +8,18 @@ class Estudiante
     {
     }
 
+    // Lista estudiantes ordenados alfabéticamente por apellido y nombre
     public function listar(): array
     {
         $sql = 'SELECT estudiante_id, nombre, apellido, email, fecha_nacimiento
                 FROM estudiantes
-                ORDER BY estudiante_id DESC';
+                ORDER BY apellido ASC, nombre ASC';
         $stmt = $this->db->query($sql);
 
         return $stmt->fetchAll();
     }
 
-    public function obtener(int $id): ?array
+    public function obtener(string $id): ?array
     {
         $sql = 'SELECT estudiante_id, nombre, apellido, email, fecha_nacimiento
                 FROM estudiantes
@@ -30,23 +31,24 @@ class Estudiante
         return $estudiante !== false ? $estudiante : null;
     }
 
-    public function crear(array $data): int
+    public function crear(array $data): string
     {
-        $sql = 'INSERT INTO estudiantes (nombre, apellido, email, fecha_nacimiento)
-                VALUES (:nombre, :apellido, :email, :fecha_nacimiento)
+        $sql = 'INSERT INTO estudiantes (estudiante_id, nombre, apellido, email, fecha_nacimiento)
+                VALUES (:estudiante_id, :nombre, :apellido, :email, :fecha_nacimiento)
                 RETURNING estudiante_id';
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
+            'estudiante_id' => $data['estudiante_id'],
             'nombre' => $data['nombre'],
             'apellido' => $data['apellido'],
             'email' => $data['email'],
             'fecha_nacimiento' => $data['fecha_nacimiento'],
         ]);
 
-        return (int) $stmt->fetchColumn();
+        return (string) $stmt->fetchColumn();
     }
 
-    public function actualizar(int $id, array $data): bool
+    public function actualizar(string $id, array $data): bool
     {
         $sql = 'UPDATE estudiantes
                 SET nombre = :nombre,
@@ -66,7 +68,7 @@ class Estudiante
         return $stmt->rowCount() > 0;
     }
 
-    public function eliminar(int $id): bool
+    public function eliminar(string $id): bool
     {
         $sql = 'DELETE FROM estudiantes WHERE estudiante_id = :id';
         $stmt = $this->db->prepare($sql);

@@ -24,7 +24,9 @@ function showAlert(message, type = 'success') {
 
 async function apiRequest(resource, options = {}) {
     const { method = 'GET', id = null, body = null } = options;
-    const url = id !== null ? `${API_BASE}?accion=${resource}&id=${id}` : `${API_BASE}?accion=${resource}`;
+    const url = id !== null
+        ? `${API_BASE}?accion=${resource}&id=${encodeURIComponent(id)}`
+        : `${API_BASE}?accion=${resource}`;
 
     const fetchOptions = {
         method,
@@ -57,7 +59,24 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
-/* ==================== TABS ==================== */
+function closeAllDropdowns() {
+    document.querySelectorAll('.dropdown-menu').forEach((menu) => {
+        menu.classList.add('hidden');
+    });
+}
+
+function renderDeleteDropdown(action, id) {
+    return `
+        <div class="dropdown">
+            <button type="button" class="btn-icon" data-action="toggle-menu" aria-label="Más opciones">&#8942;</button>
+            <div class="dropdown-menu hidden">
+                <button type="button" class="dropdown-item danger" data-action="${action}" data-id="${escapeHtml(id)}">Eliminar</button>
+            </div>
+        </div>
+    `;
+}
+
+// Cambio entre pestañas
 function initTabs() {
     const tabButtons = document.querySelectorAll('.tab-btn');
     const tabPanels = document.querySelectorAll('.tab-panel');
@@ -69,11 +88,12 @@ function initTabs() {
             tabPanels.forEach((panel) => {
                 panel.classList.toggle('active', panel.id === `tab-${target}`);
             });
+            closeAllDropdowns();
         });
     });
 }
 
-/* ==================== CURSOS ==================== */
+// --- Cursos ---
 const cursoForm = document.getElementById('curso-form');
 const cursoIdInput = document.getElementById('curso-id');
 const cursoNombreInput = document.getElementById('curso-nombre');
@@ -112,7 +132,7 @@ function renderCursos() {
             <td>
                 <div class="actions-cell">
                     <button type="button" class="btn btn-secondary btn-sm" data-action="edit-curso" data-id="${curso.curso_id}">Editar</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-action="delete-curso" data-id="${curso.curso_id}">Eliminar</button>
+                    ${renderDeleteDropdown('delete-curso', curso.curso_id)}
                 </div>
             </td>
         </tr>
@@ -166,9 +186,10 @@ cursoForm.addEventListener('submit', async (event) => {
     }
 });
 
-/* ==================== ESTUDIANTES ==================== */
+// --- Estudiantes ---
 const estudianteForm = document.getElementById('estudiante-form');
 const estudianteIdInput = document.getElementById('estudiante-id');
+const estudianteCedulaInput = document.getElementById('estudiante-cedula');
 const estudianteNombreInput = document.getElementById('estudiante-nombre');
 const estudianteApellidoInput = document.getElementById('estudiante-apellido');
 const estudianteEmailInput = document.getElementById('estudiante-email');
@@ -195,14 +216,14 @@ function renderEstudiantes() {
 
     tbody.innerHTML = state.estudiantes.map((est) => `
         <tr>
-            <td>${est.estudiante_id}</td>
+            <td>${escapeHtml(est.estudiante_id)}</td>
             <td>${escapeHtml(est.nombre)} ${escapeHtml(est.apellido)}</td>
             <td>${escapeHtml(est.email)}</td>
             <td>${escapeHtml(est.fecha_nacimiento)}</td>
             <td>
                 <div class="actions-cell">
-                    <button type="button" class="btn btn-secondary btn-sm" data-action="edit-estudiante" data-id="${est.estudiante_id}">Editar</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-action="delete-estudiante" data-id="${est.estudiante_id}">Eliminar</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="edit-estudiante" data-id="${escapeHtml(est.estudiante_id)}">Editar</button>
+                    ${renderDeleteDropdown('delete-estudiante', est.estudiante_id)}
                 </div>
             </td>
         </tr>
@@ -212,22 +233,26 @@ function renderEstudiantes() {
 function resetEstudianteForm() {
     estudianteForm.reset();
     estudianteIdInput.value = '';
+    estudianteCedulaInput.readOnly = false;
     estudianteFormTitle.textContent = 'Nuevo Estudiante';
     estudianteSubmitBtn.textContent = 'Guardar Estudiante';
     estudianteCancelBtn.classList.add('hidden');
 }
 
 function startEditEstudiante(id) {
-    const est = state.estudiantes.find((e) => Number(e.estudiante_id) === Number(id));
+    const est = state.estudiantes.find((e) => String(e.estudiante_id) === String(id));
     if (!est) return;
 
+    // La cédula queda en solo lectura para no alterar relaciones existentes
     estudianteIdInput.value = est.estudiante_id;
+    estudianteCedulaInput.value = est.estudiante_id;
+    estudianteCedulaInput.readOnly = true;
     estudianteNombreInput.value = est.nombre;
     estudianteApellidoInput.value = est.apellido;
     estudianteEmailInput.value = est.email;
     estudianteNacimientoInput.value = est.fecha_nacimiento;
 
-    estudianteFormTitle.textContent = `Editar Estudiante #${est.estudiante_id}`;
+    estudianteFormTitle.textContent = `Editar Estudiante (${est.estudiante_id})`;
     estudianteSubmitBtn.textContent = 'Actualizar Estudiante';
     estudianteCancelBtn.classList.remove('hidden');
 }
@@ -236,8 +261,16 @@ estudianteCancelBtn.addEventListener('click', resetEstudianteForm);
 
 estudianteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const id = estudianteIdInput.value ? Number(estudianteIdInput.value) : null;
+    const editingId = estudianteIdInput.value.trim();
+    const cedula = estudianteCedulaInput.value.trim();
+
+    if (!/^\d{10}$/.test(cedula)) {
+        showAlert('La cédula debe tener exactamente 10 dígitos numéricos.', 'error');
+        return;
+    }
+
     const body = {
+        estudiante_id: cedula,
         nombre: estudianteNombreInput.value.trim(),
         apellido: estudianteApellidoInput.value.trim(),
         email: estudianteEmailInput.value.trim(),
@@ -245,8 +278,8 @@ estudianteForm.addEventListener('submit', async (event) => {
     };
 
     try {
-        const res = id
-            ? await apiRequest('estudiantes', { method: 'PUT', id, body })
+        const res = editingId
+            ? await apiRequest('estudiantes', { method: 'PUT', id: editingId, body })
             : await apiRequest('estudiantes', { method: 'POST', body });
         showAlert(res.message || 'Operación realizada correctamente.');
         resetEstudianteForm();
@@ -256,7 +289,7 @@ estudianteForm.addEventListener('submit', async (event) => {
     }
 });
 
-/* ==================== INSCRIPCIONES ==================== */
+// --- Inscripciones ---
 const inscripcionForm = document.getElementById('inscripcion-form');
 const inscripcionCursoSelect = document.getElementById('inscripcion-curso');
 const inscripcionEstudianteSelect = document.getElementById('inscripcion-estudiante');
@@ -269,7 +302,7 @@ function populateInscripcionSelects() {
         state.cursos.map((c) => `<option value="${c.curso_id}">${escapeHtml(c.nombre)}</option>`).join('');
 
     inscripcionEstudianteSelect.innerHTML = '<option value="">Seleccione un estudiante...</option>' +
-        state.estudiantes.map((e) => `<option value="${e.estudiante_id}">${escapeHtml(e.nombre)} ${escapeHtml(e.apellido)} (${escapeHtml(e.email)})</option>`).join('');
+        state.estudiantes.map((e) => `<option value="${escapeHtml(e.estudiante_id)}">${escapeHtml(e.nombre)} ${escapeHtml(e.apellido)} (${escapeHtml(e.estudiante_id)})</option>`).join('');
 
     if (currentCurso) inscripcionCursoSelect.value = currentCurso;
     if (currentEstudiante) inscripcionEstudianteSelect.value = currentEstudiante;
@@ -298,7 +331,9 @@ function renderInscripciones() {
             <td>${escapeHtml(ins.estudiante_email)}</td>
             <td>${escapeHtml(String(ins.fecha_inscripcion).slice(0, 16).replace('T', ' '))}</td>
             <td>
-                <button type="button" class="btn btn-danger btn-sm" data-action="delete-inscripcion" data-id="${ins.inscripcion_id}">Desinscribir</button>
+                <div class="actions-cell">
+                    ${renderDeleteDropdown('delete-inscripcion', ins.inscripcion_id)}
+                </div>
             </td>
         </tr>
     `).join('');
@@ -308,7 +343,7 @@ inscripcionForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const body = {
         curso_id: Number(inscripcionCursoSelect.value),
-        estudiante_id: Number(inscripcionEstudianteSelect.value),
+        estudiante_id: inscripcionEstudianteSelect.value.trim(),
     };
 
     try {
@@ -321,34 +356,50 @@ inscripcionForm.addEventListener('submit', async (event) => {
     }
 });
 
-/* ==================== DELEGACIÓN DE EVENTOS ==================== */
+// Acciones de tabla y cierre del menú desplegable al hacer clic afuera
 document.addEventListener('click', async (event) => {
     const btn = event.target.closest('button[data-action]');
-    if (!btn) return;
+    if (!btn) {
+        closeAllDropdowns();
+        return;
+    }
 
     const action = btn.dataset.action;
-    const id = Number(btn.dataset.id);
+
+    if (action === 'toggle-menu') {
+        const menu = btn.nextElementSibling;
+        const wasHidden = menu.classList.contains('hidden');
+        closeAllDropdowns();
+        if (wasHidden) {
+            menu.classList.remove('hidden');
+        }
+        return;
+    }
+
+    closeAllDropdowns();
+    const rawId = btn.dataset.id;
 
     try {
         if (action === 'edit-curso') {
-            startEditCurso(id);
+            startEditCurso(Number(rawId));
         } else if (action === 'delete-curso') {
             if (!confirm('¿Eliminar este curso? También se eliminarán sus inscripciones.')) return;
+            const id = Number(rawId);
             const res = await apiRequest('cursos', { method: 'DELETE', id });
             showAlert(res.message || 'Curso eliminado.');
             if (Number(cursoIdInput.value) === id) resetCursoForm();
             await Promise.all([loadCursos(), loadInscripciones()]);
         } else if (action === 'edit-estudiante') {
-            startEditEstudiante(id);
+            startEditEstudiante(rawId);
         } else if (action === 'delete-estudiante') {
             if (!confirm('¿Eliminar este estudiante? También se eliminarán sus inscripciones.')) return;
-            const res = await apiRequest('estudiantes', { method: 'DELETE', id });
+            const res = await apiRequest('estudiantes', { method: 'DELETE', id: rawId });
             showAlert(res.message || 'Estudiante eliminado.');
-            if (Number(estudianteIdInput.value) === id) resetEstudianteForm();
+            if (estudianteIdInput.value === rawId) resetEstudianteForm();
             await Promise.all([loadEstudiantes(), loadInscripciones()]);
         } else if (action === 'delete-inscripcion') {
-            if (!confirm('¿Desinscribir al estudiante de este curso?')) return;
-            const res = await apiRequest('inscripciones', { method: 'DELETE', id });
+            if (!confirm('¿Eliminar esta inscripción?')) return;
+            const res = await apiRequest('inscripciones', { method: 'DELETE', id: Number(rawId) });
             showAlert(res.message || 'Inscripción eliminada.');
             await loadInscripciones();
         }
@@ -357,7 +408,6 @@ document.addEventListener('click', async (event) => {
     }
 });
 
-/* ==================== INICIALIZACIÓN ==================== */
 document.addEventListener('DOMContentLoaded', async () => {
     initTabs();
     try {

@@ -16,6 +16,20 @@ function sendApiError(string $message, int $statusCode): never
     exit;
 }
 
+function parseIntId(?string $rawId): ?int
+{
+    if ($rawId === null || $rawId === '') {
+        return null;
+    }
+
+    $id = filter_var($rawId, FILTER_VALIDATE_INT);
+    if ($id === false || $id <= 0) {
+        sendApiError('El identificador proporcionado no es válido.', 400);
+    }
+
+    return $id;
+}
+
 try {
     $db = Database::getConnection();
 } catch (Throwable) {
@@ -24,25 +38,20 @@ try {
 
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $resource = '';
-$id = null;
+$rawId = null;
 
+// Soporta rutas tipo /api.php/cursos/1 o parámetros ?accion=cursos&id=1
 $pathInfo = trim((string) ($_SERVER['PATH_INFO'] ?? ''), '/');
 if ($pathInfo !== '') {
     $segments = explode('/', $pathInfo);
     $resource = strtolower($segments[0] ?? '');
     if (isset($segments[1]) && $segments[1] !== '') {
-        $id = filter_var($segments[1], FILTER_VALIDATE_INT);
-        if ($id === false || $id <= 0) {
-            sendApiError('El identificador proporcionado no es válido.', 400);
-        }
+        $rawId = trim($segments[1]);
     }
 } elseif (isset($_GET['accion'])) {
     $resource = strtolower(trim((string) $_GET['accion']));
     if (isset($_GET['id']) && $_GET['id'] !== '') {
-        $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
-        if ($id === false || $id <= 0) {
-            sendApiError('El identificador proporcionado no es válido.', 400);
-        }
+        $rawId = trim((string) $_GET['id']);
     }
 }
 
@@ -56,6 +65,9 @@ $controller = match ($resource) {
 if ($controller === null) {
     sendApiError('Recurso no encontrado. Use cursos, estudiantes o inscripciones.', 404);
 }
+
+// Estudiantes usa cédula (texto de 10 dígitos); cursos e inscripciones usan ID numérico
+$id = $controller instanceof EstudianteController ? $rawId : parseIntId($rawId);
 
 switch ($method) {
     case 'GET':

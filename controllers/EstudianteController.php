@@ -24,14 +24,17 @@ class EstudianteController extends BaseController
         }
     }
 
-    public function show(int $id): never
+    public function show(string $id): never
     {
         try {
+            $this->assertValidCedula($id);
             $estudiante = $this->estudianteModel->obtener($id);
             if ($estudiante === null) {
                 $this->jsonResponse(['error' => 'Estudiante no encontrado.'], 404);
             }
             $this->jsonResponse(['data' => $estudiante], 200);
+        } catch (InvalidArgumentException $e) {
+            $this->jsonResponse(['error' => $e->getMessage()], 400);
         } catch (Throwable) {
             $this->jsonResponse(['error' => 'Error al obtener el estudiante.'], 500);
         }
@@ -40,7 +43,13 @@ class EstudianteController extends BaseController
     public function store(): never
     {
         try {
-            $data = $this->validatePayload($this->getJsonInput());
+            $input = $this->getJsonInput();
+            $cedula = trim((string) ($input['estudiante_id'] ?? ''));
+            $this->assertValidCedula($cedula);
+
+            $data = $this->validatePayload($input);
+            $data['estudiante_id'] = $cedula;
+
             $id = $this->estudianteModel->crear($data);
             $estudiante = $this->estudianteModel->obtener($id);
 
@@ -52,7 +61,7 @@ class EstudianteController extends BaseController
             $this->jsonResponse(['error' => $e->getMessage()], 400);
         } catch (PDOException $e) {
             if ($e->getCode() === '23505') {
-                $this->jsonResponse(['error' => 'Ya existe un estudiante registrado con ese email.'], 409);
+                $this->jsonResponse(['error' => 'Ya existe un estudiante registrado con esa cédula o correo.'], 409);
             }
             $this->jsonResponse(['error' => 'Error al crear el estudiante.'], 500);
         } catch (Throwable) {
@@ -60,9 +69,10 @@ class EstudianteController extends BaseController
         }
     }
 
-    public function update(int $id): never
+    public function update(string $id): never
     {
         try {
+            $this->assertValidCedula($id);
             $data = $this->validatePayload($this->getJsonInput());
             $updated = $this->estudianteModel->actualizar($id, $data);
 
@@ -79,7 +89,7 @@ class EstudianteController extends BaseController
             $this->jsonResponse(['error' => $e->getMessage()], 400);
         } catch (PDOException $e) {
             if ($e->getCode() === '23505') {
-                $this->jsonResponse(['error' => 'Ya existe otro estudiante registrado con ese email.'], 409);
+                $this->jsonResponse(['error' => 'Ya existe otro estudiante registrado con ese correo.'], 409);
             }
             $this->jsonResponse(['error' => 'Error al actualizar el estudiante.'], 500);
         } catch (Throwable) {
@@ -87,22 +97,30 @@ class EstudianteController extends BaseController
         }
     }
 
-    public function destroy(int $id): never
+    public function destroy(string $id): never
     {
         try {
+            $this->assertValidCedula($id);
             $deleted = $this->estudianteModel->eliminar($id);
             if (!$deleted) {
                 $this->jsonResponse(['error' => 'Estudiante no encontrado.'], 404);
             }
             $this->jsonResponse(['message' => 'Estudiante eliminado correctamente.'], 200);
+        } catch (InvalidArgumentException $e) {
+            $this->jsonResponse(['error' => $e->getMessage()], 400);
         } catch (Throwable) {
             $this->jsonResponse(['error' => 'Error al eliminar el estudiante.'], 500);
         }
     }
 
-    /**
-     * @return array{nombre: string, apellido: string, email: string, fecha_nacimiento: string}
-     */
+    // Valida que la cédula tenga 10 dígitos numéricos
+    private function assertValidCedula(string $cedula): void
+    {
+        if (preg_match('/^\d{10}$/', $cedula) !== 1) {
+            throw new InvalidArgumentException('La cédula es obligatoria y debe tener exactamente 10 dígitos numéricos.');
+        }
+    }
+
     private function validatePayload(array $input): array
     {
         $nombre = trim((string) ($input['nombre'] ?? ''));
@@ -117,7 +135,7 @@ class EstudianteController extends BaseController
             throw new InvalidArgumentException('El apellido es obligatorio y debe tener máximo 100 caracteres.');
         }
         if ($email === '' || mb_strlen($email) > 150 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new InvalidArgumentException('El email es obligatorio y debe tener un formato válido.');
+            throw new InvalidArgumentException('El correo es obligatorio y debe tener un formato válido.');
         }
         if (!$this->isValidDate($fechaNacimiento)) {
             throw new InvalidArgumentException('La fecha de nacimiento es obligatoria (formato YYYY-MM-DD).');

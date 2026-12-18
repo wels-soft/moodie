@@ -26,7 +26,6 @@
             <button type="button" class="tab-btn" data-tab="inscripciones">Inscripciones</button>
         </nav>
 
-        <!-- Pestaña Cursos -->
         <section id="tab-cursos" class="tab-panel active">
             <div class="grid-layout">
                 <article class="card">
@@ -85,13 +84,17 @@
             </div>
         </section>
 
-        <!-- Pestaña Estudiantes -->
         <section id="tab-estudiantes" class="tab-panel">
             <div class="grid-layout">
                 <article class="card">
                     <h2 id="estudiante-form-title">Nuevo Estudiante</h2>
                     <form id="estudiante-form" class="form-stack">
                         <input type="hidden" id="estudiante-id" value="">
+
+                        <div class="form-group">
+                            <label for="estudiante-cedula">Cédula</label>
+                            <input type="text" id="estudiante-cedula" name="estudiante_id" maxlength="10" pattern="\d{10}" inputmode="numeric" required placeholder="Ej. 0912345678">
+                        </div>
 
                         <div class="form-row">
                             <div class="form-group">
@@ -106,7 +109,7 @@
 
                         <div class="form-group">
                             <label for="estudiante-email">Correo electrónico</label>
-                            <input type="email" id="estudiante-email" name="email" maxlength="150" required placeholder="ana.garcia@example.com">
+                            <input type="email" id="estudiante-email" name="email" maxlength="150" required placeholder="Ej. ana.garcia@gmail.com">
                         </div>
 
                         <div class="form-group">
@@ -130,7 +133,7 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ID</th>
+                                    <th>Cédula</th>
                                     <th>Nombre completo</th>
                                     <th>Email</th>
                                     <th>Nacimiento</th>
@@ -144,7 +147,6 @@
             </div>
         </section>
 
-        <!-- Pestaña Inscripciones -->
         <section id="tab-inscripciones" class="tab-panel">
             <div class="grid-layout">
                 <article class="card">

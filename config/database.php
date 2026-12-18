@@ -35,11 +35,7 @@ class Database
         return self::$connection;
     }
 
-    /**
-     * Carga la configuración desde variables de entorno, .env o config/config.local.php.
-     *
-     * @return array{host: string, port: string, dbname: string, user: string, pass: string}
-     */
+    // Lee credenciales desde .env, config.local.php o variables de entorno
     private static function loadConfig(): array
     {
         $rootDir = dirname(__DIR__);

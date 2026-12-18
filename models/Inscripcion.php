@@ -28,7 +28,7 @@ class Inscripcion
         return $stmt->fetchAll();
     }
 
-    public function inscribir(int $cursoId, int $estudianteId): int
+    public function inscribir(int $cursoId, string $estudianteId): int
     {
         $sql = 'INSERT INTO inscripciones (curso_id, estudiante_id)
                 VALUES (:curso_id, :estudiante_id)
@@ -43,6 +43,7 @@ class Inscripcion
 
             return (int) $stmt->fetchColumn();
         } catch (PDOException $e) {
+            // 23505 = duplicado, 23503 = curso o estudiante inexistente
             if ($e->getCode() === '23505') {
                 throw new RuntimeException('El estudiante ya está inscrito en este curso.', 409, $e);
             }

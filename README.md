@@ -1,48 +1,26 @@
-# Moodie — Sistema de Gestión de Cursos
+# Moodie
 
-Sistema de Gestión de Cursos desarrollado en **PHP 8.4+** bajo arquitectura **MVC estricta**, con **HTML, CSS y JavaScript totalmente separados** y conexión a **PostgreSQL 18** mediante **PDO (`pdo_pgsql`)**.
+Aplicación web para gestionar cursos, estudiantes (identificados por cédula de 10 dígitos) e inscripciones. Está hecha en PHP 8.4 con patrón MVC, PostgreSQL 18 (PDO) y JavaScript puro.
 
-## Estructura del proyecto
+## Estructura
 
 ```text
 moodie/
-├── config/
-│   └── database.php
-├── controllers/
-│   ├── BaseController.php
-│   ├── CursoController.php
-│   ├── EstudianteController.php
-│   └── InscripcionController.php
+├── config/database.php          # Conexión PDO a PostgreSQL
+├── controllers/                 # Validación de peticiones y respuestas JSON
 ├── database/
-│   └── schema.sql
-├── models/
-│   ├── Curso.php
-│   ├── Estudiante.php
-│   └── Inscripcion.php
-├── public/
-│   ├── api.php
-│   ├── index.php
-│   └── assets/
-│       ├── css/styles.css
-│       └── js/app.js
-├── .env.example
-├── .gitignore
-└── README.md
+│   ├── schema.sql               # Tablas y datos de prueba
+│   └── migrate_cedula.sql       # Migración si ya tenías estudiante_id como INT
+├── models/                      # Consultas SQL con sentencias preparadas
+└── public/
+    ├── api.php                  # Punto de entrada REST (?accion= o PATH_INFO)
+    ├── index.php                # Interfaz HTML
+    └── assets/                  # CSS y JS separados
 ```
 
-## 1. Base de datos (PostgreSQL 18)
+## Variables de entorno
 
-Crea el usuario y la base de datos en PostgreSQL y luego ejecuta `database/schema.sql`:
-
-```bash
-sudo -u postgres psql -c "CREATE USER moodie_user WITH PASSWORD 'tu_clave';"
-sudo -u postgres psql -c "CREATE DATABASE moodie_db OWNER moodie_user;"
-psql -h 10.0.2.47 -U moodie_user -d moodie_db -f database/schema.sql
-```
-
-## 2. Configuración de credenciales
-
-Copia `.env.example` a `.env` y ajusta las credenciales de PostgreSQL:
+Copia `.env.example` a `.env` y coloca los datos de tu servidor PostgreSQL:
 
 ```bash
 cp .env.example .env
@@ -56,21 +34,33 @@ DB_USER=moodie_user
 DB_PASS=tu_clave
 ```
 
-Alternativamente, puedes crear `config/config.local.php` retornando un arreglo asociativo con las mismas claves (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`).
+También puedes usar `config/config.local.php` o variables de entorno del sistema.
 
-## 3. Prueba local
+## Base de datos
 
-Asegúrate de tener habilitada la extensión `pdo_pgsql` en PHP 8.4+ y ejecuta el servidor embebido apuntando a `public/`:
+Crea la base y carga el esquema inicial:
+
+```bash
+psql -h 10.0.2.47 -U moodie_user -d moodie_db -f database/schema.sql
+```
+
+Si ya tenías la versión anterior con `estudiante_id` numérico, ejecuta:
+
+```bash
+psql -h 10.0.2.47 -U moodie_user -d moodie_db -f database/migrate_cedula.sql
+```
+
+## Prueba local
+
+Con PHP 8.4+ y `pdo_pgsql` habilitado:
 
 ```bash
 php -S localhost:8000 -t public
 ```
 
-Luego abre `http://localhost:8000` en tu navegador.
+Abre `http://localhost:8000` en el navegador.
 
-## 4. Despliegue en Debian con Nginx + PHP 8.4-FPM
-
-Ejemplo de bloque `server` para Nginx (`/etc/nginx/sites-available/moodie`):
+## Despliegue con Nginx + PHP 8.4-FPM (Debian)
 
 ```nginx
 server {
@@ -78,7 +68,7 @@ server {
     server_name moodie.example.com;
 
     root /var/www/moodie/public;
-    index index.php index.html;
+    index index.php;
 
     location / {
         try_files $uri $uri/ /index.php?$query_string;
@@ -94,12 +84,4 @@ server {
         deny all;
     }
 }
-```
-
-Recuerda instalar `php8.4-fpm` y `php8.4-pgsql`, habilitar el sitio y recargar Nginx:
-
-```bash
-sudo apt install -y php8.4-fpm php8.4-pgsql nginx
-sudo ln -s /etc/nginx/sites-available/moodie /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
 ```

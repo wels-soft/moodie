@@ -29,9 +29,9 @@ class InscripcionController extends BaseController
         try {
             $input = $this->getJsonInput();
             $cursoId = filter_var($input['curso_id'] ?? null, FILTER_VALIDATE_INT);
-            $estudianteId = filter_var($input['estudiante_id'] ?? null, FILTER_VALIDATE_INT);
+            $estudianteId = trim((string) ($input['estudiante_id'] ?? ''));
 
-            if ($cursoId === false || $cursoId <= 0 || $estudianteId === false || $estudianteId <= 0) {
+            if ($cursoId === false || $cursoId <= 0 || preg_match('/^\d{10}$/', $estudianteId) !== 1) {
                 throw new InvalidArgumentException('Debe seleccionar un curso y un estudiante válidos.');
             }
 

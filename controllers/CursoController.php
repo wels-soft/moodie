@@ -90,9 +90,6 @@ class CursoController extends BaseController
         }
     }
 
-    /**
-     * @return array{nombre: string, descripcion: ?string, fecha_inicio: string, fecha_fin: string}
-     */
     private function validatePayload(array $input): array
     {
         $nombre = trim((string) ($input['nombre'] ?? ''));
